@@ -18,7 +18,7 @@ Gardırop ve kaydedilen kombinler SQLite veritabanında tutulur.
 | Kıyafet segmentasyonu | YOLO11s-seg | Roboflow'da poligonla etiketlenen veri seti, 9 sınıf, 40 epoch, 640 piksel |
 | Kategori sınıflandırma | ConvNeXt-Tiny | Genel şekil ve ince detay için iki ayrı başlık, Focal Loss, 384 piksel |
 | Özellik çıkarma | ResNet50 | Tek omurga ve her özellik için ayrı başlık, eksik etiketleri maskeleyen Focal Loss |
-| Kombin uyumu | Çok katmanlı sinir ağı (MLP) | DINOv2 görsel vektörü, YOLO sınıfı, kategori, özellik ve bağlam bilgisinden oluşan 494 boyutlu temsil |
+| Kombin uyumu | Çok katmanlı sinir ağı (MLP) | DINOv2 görsel vektörü, YOLO sınıfı, kategori, özellik ve bağlam alanlarından oluşan 494 boyutlu temsil |
 
 Kategori ve özellik modellerinde önceden eğitilmiş ağırlıklar kullanıldı. İlk 5 epoch'ta omurganın tamamı (ConvNeXt) ya da son bloğu dışındaki kısmı (ResNet50) donduruldu, ardından tüm ağ düşük öğrenme oranıyla eğitildi. Veri %70 eğitim, %15 doğrulama ve %15 test olarak bölündü.
 
@@ -44,6 +44,11 @@ ResNet50 özellik modelinin doğrulama doğruluğu özelliğe göre değişiyor:
 **ResNet50 eğitim grafikleri**
 
 ![ResNet50 eğitim grafikleri](convnext_resnet50/training_plots_resnet/ep25.png)
+
+## Bilinen sınırlamalar
+
+- **Kombin modelinin girdisi:** Uygulama modele DINOv2 vektörünü ve kategori olasılıklarını verir. YOLO sınıfı (`upper_body`) ve bağlam (`casual`, `day`) sabittir, özellik alanları ise boş kalır. Yaka, kol ve boy gibi özellikler yalnızca kural skorunda kullanılır.
+- **Görüntü boyutu:** Kategori ve özellik modelleri 384 pikselle eğitildi, uygulama görselleri 224 piksele küçültür. Gerçek kullanımdaki doğruluk test sonuçlarından düşük olabilir.
 
 ## Klasörler
 
