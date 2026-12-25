@@ -47,6 +47,6 @@ Eğitim görselleri ve ürün verileri depoda yer almaz.
 
 ## Ekip
 
-- [nisasaraclioglu](https://github.com/nisasaraclioglu)
+- [Hayrunnisa Saraçlıoğlu](https://github.com/nisasaraclioglu)
 - Aslı Yağmur Ozan
 - Sema Nur Çat
