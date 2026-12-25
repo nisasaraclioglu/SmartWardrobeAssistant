@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+
+# Model dosyaları (GitHub Releases üzerinden paylaşılır, bkz. README)
+*.pt
+*.pth
+*.pkl
+
+# Eğitim görselleri
+/convnext_resnet50/dataset_images/
+/yolo11_seg/train/fashion-14/train/
+/yolo11_seg/train/fashion-14/valid/
+/yolo11_seg/train/fashion-14/test/
+
+# Mağazalardan toplanan ürün verileri
+/data_collection/veriler/
+/convnext_resnet50/cat_attr_dataset.csv
+
+# Uygulamanın ürettiği veriler ve kişisel gardırop fotoğrafları
+/app/crops/
+/app/embeddings/
+/app/wardrobe.db
+/app/gardrop/
+/app/kıyafetler/
+
+# Arşivler, işletim sistemi ve editör dosyaları
+*.zip
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.claude/settings.local.json

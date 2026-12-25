@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wardrobe AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0A0A0F;
+    --surface: #111118;
+    --surface2: #16161F;
+    --border: #1E1E2E;
+    --accent: #7C3AED;
+    --accent-light: #A78BFA;
+    --accent-dim: rgba(124,58,237,0.15);
+    --text: #F8F8FF;
+    --text-muted: #6B6B8A;
+    --text-dim: #9898B8;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    overflow-y: auto;   /* hidden yerine */
+    overflow-x: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 64px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 0;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .sidebar-logo {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .sidebar-logo svg { width: 20px; height: 20px; fill: white; }
+  .sidebar-label {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-top: auto;
+    user-select: none;
+  }
+  .nav-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    background: var(--accent-dim);
+    color: var(--accent-light);
+  }
+  .nav-btn svg { width: 20px; height: 20px; }
+
+  /* ── Main layout ── */
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    grid-template-rows: 56px 1fr;
+    overflow: auto;      /* hidden yerine */
+    min-height: 0;
+  }
+
+  /* ── Topbar ── */
+  .topbar {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+  }
+  .topbar-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .topbar-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .topbar-spacer { flex: 1; }
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 6px var(--success);
+  }
+  .status-dot.processing {
+    background: var(--warning);
+    box-shadow: 0 0 6px var(--warning);
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── Left panel ── */
+  .left-panel {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+  }
+  .left-panel::-webkit-scrollbar { width: 4px; }
+  .left-panel::-webkit-scrollbar-track { background: transparent; }
+  .left-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .panel-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    margin: 20px;
+    border: 1.5px dashed var(--border);
+    border-radius: 16px;
+    padding: 32px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    background: var(--surface2);
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(124,58,237,0.08) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+  }
+  .upload-zone:hover::before, .upload-zone.drag-over::before {
+    opacity: 1;
+  }
+  .upload-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--accent-dim);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+  .upload-icon svg { width: 24px; height: 24px; stroke: var(--accent-light); fill: none; stroke-width: 1.5; }
+  .upload-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .upload-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .upload-btn {
+    margin-top: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 18px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .upload-btn:hover { background: #6D28D9; }
+  #fileInput { display: none; }
+
+  /* Queue */
+  .queue-section {
+    padding: 0 20px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .queue-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0 10px;
+    flex-shrink: 0;
+  }
+  .queue-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .queue-count {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-light);
+    background: var(--accent-dim);
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .queue-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    transition: all 0.2s;
+  }
+  .queue-item:hover { border-color: var(--accent); }
+  .queue-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--border);
+  }
+  .queue-info { flex: 1; min-width: 0; }
+  .queue-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+  .queue-progress { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .queue-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+  .queue-status {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  .queue-remove {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+ #queueList {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+    min-height: 0;
+  }
+
+  #queueList::-webkit-scrollbar { width: 4px; }
+  #queueList::-webkit-scrollbar-track { background: transparent; }
+  #queueList::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .queue-remove:hover { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .queue-remove svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+  
+  .analyze-btn {
+    flex-shrink: 0;
+    margin: 0 20px 20px;
+    width: calc(100% - 40px);
+    padding: 12px;
+    background: linear-gradient(135deg, var(--accent), #5B21B6);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.3);
+  }
+  .analyze-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(124,58,237,0.4); }
+  .analyze-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .analyze-btn svg { width: 18px; height: 18px; stroke: white; fill: none; stroke-width: 2; }
+
+  /* ── Right panel ── */
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    padding: 16px 18px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab:hover { color: var(--text-dim); }
+  .tab.active { color: var(--accent-light); border-bottom-color: var(--accent); }
+  .tab-badge {
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--accent-dim);
+    color: var(--accent-light);
+    padding: 1px 6px;
+    border-radius: 8px;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  .content-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+  }
+  .content-area::-webkit-scrollbar { width: 4px; }
+  .content-area::-webkit-scrollbar-track { background: transparent; }
+  .content-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Wardrobe grid */
+  .category-section { margin-bottom: 32px; }
+  .category-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .category-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .sel-bar {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 20px;
+  }
+  .sel-bar.show { display: flex; }
+  .sel-bar-text { font-size: 13px; color: var(--text-dim); flex: 1; }
+  .sel-bar-text strong { color: var(--accent-light); }
+  .sel-kombin-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--accent); color: white; border: none;
+    border-radius: 9px; padding: 7px 16px; font-size: 13px;
+    font-weight: 500; cursor: pointer; font-family: 'Inter',sans-serif;
+    transition: background .2s;
+  }
+  .sel-kombin-btn:hover { background: #6d28d9; }
+  .sel-clear-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-muted); border-radius: 9px; padding: 7px 12px;
+    font-size: 12px; cursor: pointer; font-family: 'Inter',sans-serif;
+  }
+  .wardrobe-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+
+  .wardrobe-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .wardrobe-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .wardrobe-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-dim);
+  }
+  .card-img-wrap {
+    aspect-ratio: 3/4;
+    background: var(--surface2);
+    overflow: hidden;
+    position: relative;
+  }
+  .card-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+  }
+  .wardrobe-card:hover .card-img-wrap img { transform: scale(1.04); }
+  .card-mesh {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 50%, rgba(10,10,15,0.8) 100%);
+  }
+  .card-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(10,10,15,0.8);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-dim);
+  }
+  .card-select {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: rgba(10,10,15,0.6);
+    border: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .wardrobe-card.selected .card-select {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .card-select svg { width: 12px; height: 12px; stroke: white; fill: none; stroke-width: 2.5; opacity: 0; }
+  .wardrobe-card.selected .card-select svg { opacity: 1; }
+
+  .card-info { padding: 8px 10px; display: flex; align-items: center; gap: 6px; }
+  .card-detail-btn {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .card-detail-btn:hover { border-color: var(--accent); color: var(--accent-light); background: var(--accent-dim); }
+  .card-detail-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.5; }
+  .card-attrs-full { padding: 0 10px 10px; display: flex; gap: 4px; flex-wrap: wrap; }
+
+  /* ── Kıyafet detay modalı ── */
+  .item-modal {
+    position: fixed; inset: 0; z-index: 300;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(12px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .item-modal.active { opacity: 1; pointer-events: all; }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: min(480px, 90vw);
+    overflow: hidden;
+    transform: scale(0.95);
+    transition: transform 0.2s;
+    position: relative;
+  }
+  .item-modal.active .modal-box { transform: scale(1); }
+  .modal-img-wrap {
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px; min-height: 320px;
+  }
+  .modal-img-wrap img { max-width: 100%; max-height: 380px; object-fit: contain; border-radius: 10px; }
+  .modal-info { padding: 20px 24px; }
+  .modal-cat { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+  .modal-attrs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .modal-attr { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 6px; background: var(--accent-dim); color: var(--accent-light); }
+  .modal-conf { font-size: 12px; color: var(--text-muted); }
+  .modal-close {
+    position: absolute; top: 12px; right: 12px;
+    width: 32px; height: 32px; border-radius: 8px;
+    background: rgba(10,10,15,0.7);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .modal-close:hover { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .modal-close svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .card-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+  .card-attrs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .attr-chip {
+    font-size: 9px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--accent-dim);
+    color: var(--accent-light);
+  }
+
+  /* Kombin tab */
+  .kombin-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .ctrl-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .filter-chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .filter-chip:hover, .filter-chip.active {
+    border-color: var(--accent);
+    color: var(--accent-light);
+    background: var(--accent-dim);
+  }
+  .ctrl-spacer { flex: 1; }
+  .generate-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    color: var(--accent-light);
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.2s;
+  }
+  .generate-btn:hover { background: var(--accent-dim); }
+  .generate-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  .kombins-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  .kombin-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+  .kombin-card:hover {
+    border-color: var(--border);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transform: translateY(-2px);
+  }
+  .kombin-header {
+    padding: 14px 16px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kombin-score-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .kombin-score-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .kombin-score {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .kombin-score span {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .score-bar-wrap { height: 3px; background: var(--border); border-radius: 2px; margin: 12px 16px 0; overflow: hidden; }
+  .score-bar { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-light)); transition: width 0.8s ease; }
+
+  .kombin-pieces {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+  .kombin-piece {
+    flex: 1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--surface2);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .kombin-piece img {
+    width: 100%;
+    aspect-ratio: 3/4;
+    object-fit: contain;
+    background: var(--surface2);
+  }
+  .kombin-piece.shoe img {
+    aspect-ratio: 4/3;
+    object-fit: contain;
+  }
+  .piece-role {
+    position: absolute;
+    bottom: 4px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 8px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.8);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: linear-gradient(transparent, rgba(0,0,0,0.7));
+    padding: 8px 2px 4px;
+  }
+
+  .kombin-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kombin-tags {
+    display: flex;
+    gap: 4px;
+  }
+  .kombin-tag {
+    font-size: 9px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .tag-style { background: rgba(139,92,246,0.15); color: #A78BFA; }
+  .tag-season { background: rgba(16,185,129,0.12); color: #34D399; }
+  .kombin-save {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .kombin-save:hover { border-color: var(--accent); color: var(--accent-light); background: var(--accent-dim); }
+  .kombin-save svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .kombin-save.saved { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .kombin-save:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Seçilenleri Sil Butonu */
+  .delete-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .delete-btn:hover {
+    background: rgba(239, 68, 68, 0.2);
+  }
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 24px;
+    text-align: center;
+  }
+  .empty-icon {
+    width: 64px;
+    height: 64px;
+    background: var(--surface2);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+  }
+  .empty-icon svg { width: 32px; height: 32px; stroke: var(--text-muted); fill: none; stroke-width: 1.2; }
+  .empty-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .empty-sub { font-size: 13px; color: var(--text-muted); line-height: 1.6; max-width: 260px; }
+
+  /* Loading overlay */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+  }
+  .loading-overlay.active { display: flex; }
+  .loading-spinner {
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .loading-sub { font-size: 13px; color: var(--text-muted); }
+  .loading-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .loading-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-muted);
+    transition: all 0.3s;
+  }
+  .loading-step.done { color: var(--success); }
+  .loading-step.active { color: var(--text); }
+  .step-icon { width: 18px; height: 18px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .loading-step.done .step-icon { background: rgba(16,185,129,0.2); }
+  .loading-step.active .step-icon { background: var(--accent-dim); animation: pulse 1s infinite; }
+  .step-icon svg { width: 10px; height: 10px; stroke: currentColor; fill: none; stroke-width: 2.5; }
+
+  /* Toast */
+  .toasts {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    animation: slideIn 0.3s ease;
+    min-width: 260px;
+  }
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .toast.success svg { stroke: var(--success); fill: none; stroke-width: 2; }
+  .toast.error svg { stroke: var(--danger); fill: none; stroke-width: 2; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+  /* Genel Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--accent);
+    border-radius: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-light);
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+  </div>
+  <button class="nav-btn active" title="Yükle">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+  </button>
+
+  <span class="sidebar-label">Wardrobe AI</span>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <!-- Topbar -->
+  <header class="topbar">
+    <span class="topbar-title">Bitirme Projesi — Wardrobe AI</span>
+    <span class="topbar-sub">YOLO + ConvNeXt + ResNet + Fusion</span>
+    <div class="topbar-spacer"></div>
+    <div class="status-pill" id="statusPill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Hazır</span>
+    </div>
+  </header>
+
+  <!-- Left panel -->
+  <aside class="left-panel">
+    <div class="panel-header">
+      <div class="panel-title">Fotoğraf Yükle</div>
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <div class="upload-title">Fotoğraf Sürükle & Bırak</div>
+      <div class="upload-sub">PNG, JPG, WEBP • Çoklu seçim desteklenir</div>
+      <button class="upload-btn" id="uploadTrigger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Dosya Seç
+      </button>
+      <input type="file" id="fileInput" accept="image/*" multiple>
+    </div>
+
+    <div class="queue-section">
+      <div class="queue-header">
+        <span class="queue-label">Sıra</span>
+        <span class="queue-count" id="queueCount">0</span>
+      </div>
+      <div id="queueList"></div>
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" disabled>
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Analiz Et & Gardolabı Oluştur
+    </button>
+  </aside>
+
+  <!-- Right panel -->
+  <div class="right-panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="wardrobe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        Gardolap
+        <span class="tab-badge" id="wardrobeCount">0</span>
+      </button>
+      <button class="tab" data-tab="kombins">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Kombinler
+        <span class="tab-badge" id="kombinCount">0</span>
+      </button>
+      <button class="tab" data-tab="saved">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+        Kaydedilenler
+        <span class="tab-badge" id="savedCount">0</span>
+      </button>
+    </div>
+
+    <div class="content-area">
+      <!-- Wardrobe tab -->
+      <div class="tab-pane active" id="wardrobe-tab">
+        <div class="sel-bar" id="selBar">
+          <div class="sel-bar-text"><strong id="selCount">0</strong> parça seçili</div>
+          <button class="sel-kombin-btn" id="selKombinBtn">Bu parçalar için kombin öner</button>
+          <button class="sel-clear-btn" id="selClearBtn">Temizle</button>
+        </div>
+        <div id="wardrobeContent">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <div class="empty-title">Gardolap Boş</div>
+            <div class="empty-sub">Kıyafet fotoğraflarını yükleyip analiz edin. YOLO modelimiz her parçayı otomatik keser.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kombins tab -->
+      <div class="tab-pane" id="kombins-tab">
+        <div class="kombin-controls" id="kombinControls" style="display:none">
+          <span class="ctrl-label">Filtre:</span>
+          <button class="filter-chip active" data-filter="all">Tümü</button>
+          <button class="filter-chip" data-filter="casual">Casual</button>
+          <button class="filter-chip" data-filter="formal">Formal</button>
+          <button class="filter-chip" data-filter="sport">Sport</button>
+          <div class="ctrl-spacer"></div>
+          <button class="generate-btn" id="regenBtn">
+            <svg viewBox="0 0 24 24"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+            Yeniden Öner
+          </button>
+        </div>
+        <div id="kombinContent">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </div>
+            <div class="empty-title">Henüz Kombin Yok</div>
+            <div class="empty-sub">Gardolabınızı oluşturduktan sonra Fusion modeli en iyi kombinleri otomatik önerir.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved kombins tab -->
+      <div class="tab-pane" id="saved-tab">
+        <div id="savedContent">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+            </div>
+            <div class="empty-title">Kaydedilen Kombin Yok</div>
+            <div class="empty-sub">Beğendiğin kombinleri kaydet butonuyla işaretle, burada kalıcı olarak saklansın.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-title" id="loadingTitle">Analiz ediliyor...</div>
+  <div class="loading-steps" id="loadingSteps"></div>
+</div>
+
+<!-- Kıyafet detay modalı -->
+<div class="item-modal" id="itemModal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="hideModal()">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="modal-img-wrap">
+      <img id="modalImg" src="" alt="">
+    </div>
+    <div class="modal-info">
+      <div class="modal-cat" id="modalCat"></div>
+      <div class="modal-attrs" id="modalAttrs"></div>
+      <div class="modal-conf" id="modalConf"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toasts" id="toasts"></div>
+
+<script>
+const API = 'http://localhost:5000';
+const state = { queue: [], wardrobe: {}, kombins: [], selected: new Set() };
+
+// ── Upload ──────────────────────────────────────────────────────────
+const zone = document.getElementById('uploadZone');
+const input = document.getElementById('fileInput');
+document.getElementById('uploadTrigger').onclick = e => { e.stopPropagation(); input.click(); };
+zone.onclick = () => input.click();
+input.onchange = e => addFiles([...e.target.files]);
+
+zone.ondragover = e => { e.preventDefault(); zone.classList.add('drag-over'); };
+zone.ondragleave = () => zone.classList.remove('drag-over');
+zone.ondrop = e => { e.preventDefault(); zone.classList.remove('drag-over'); addFiles([...e.dataTransfer.files]); };
+
+function addFiles(files) {
+  files.filter(f => f.type.startsWith('image/')).forEach(f => {
+    if (state.queue.find(q => q.name === f.name)) return;
+    state.queue.push({ file: f, name: f.name, url: URL.createObjectURL(f), progress: 0, status: 'Bekliyor' });
+  });
+  renderQueue();
+  document.getElementById('analyzeBtn').disabled = state.queue.length === 0;
+}
+
+function renderQueue() {
+  const list = document.getElementById('queueList');
+  document.getElementById('queueCount').textContent = state.queue.length;
+  list.innerHTML = state.queue.map((item, i) => `
+    <div class="queue-item" id="qi-${i}">
+      <img class="queue-thumb" src="${item.url}" alt="">
+      <div class="queue-info">
+        <div class="queue-name">${item.name}</div>
+        <div class="queue-progress"><div class="queue-bar" style="width:${item.progress}%"></div></div>
+        <div class="queue-status">${item.status}</div>
+      </div>
+      <button class="queue-remove" onclick="removeQueue(${i})">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>`).join('');
+}
+
+function removeQueue(i) {
+  state.queue.splice(i, 1);
+  renderQueue();
+  document.getElementById('analyzeBtn').disabled = state.queue.length === 0;
+}
+
+// ── Analyze ─────────────────────────────────────────────────────────
+document.getElementById('analyzeBtn').onclick = async () => {
+  if (!state.queue.length) return;
+  if (window._isAnalyzing) return; // çift tetiklemeyi tamamen engelle
+  window._isAnalyzing = true;
+
+  // Çift tıklamayı önlemek için butonu hemen devre dışı bırak
+  document.getElementById('analyzeBtn').disabled = true;
+
+  showLoading([
+    'YOLO — Kıyafet tespiti & kırpma',
+    'ConvNeXt — Kategori sınıflandırma',
+    'ResNet — Özellik vektörleri',
+    'Fusion — Kombin skorlama'
+  ]);
+  setStatus('processing', 'Analiz ediliyor');
+
+  for (let i = 0; i < state.queue.length; i++) {
+    const item = state.queue[i];
+    try {
+      updateQueueItem(i, 30, 'YOLO kırpıyor...');
+      const fd = new FormData();
+      fd.append('image', item.file);
+      const res = await fetch(`${API}/analyze`, { method: 'POST', body: fd });
+      if (!res.ok) throw new Error('Sunucu hatası');
+      const data = await res.json();
+      updateQueueItem(i, 100, 'Tamamlandı ✓');
+      data.items.forEach(it => {
+        if (!state.wardrobe[it.category]) state.wardrobe[it.category] = [];
+        state.wardrobe[it.category].push(it);
+      });
+    } catch (err) {
+      updateQueueItem(i, 0, 'Hata: ' + err.message);
+      toast('error', item.name + ' işlenemedi.');
+    }
+    setLoadingStep(Math.floor(i / state.queue.length * 4));
+  }
+
+  await fetchKombins();
+  hideLoading();
+  setStatus('ready', 'Hazır');
+  renderWardrobe();
+  renderKombins();
+  switchTab('wardrobe');
+  toast('success', `Analiz tamamlandı, parçalar eklendi.`);
+
+  // FIX: İşlem bittikten sonra sırayı tamamen temizle
+  state.queue = [];
+  renderQueue();
+  window._isAnalyzing = false;
+};
+
+function updateQueueItem(i, progress, status) {
+  const el = document.getElementById(`qi-${i}`);
+  if (!el) return;
+  el.querySelector('.queue-bar').style.width = progress + '%';
+  el.querySelector('.queue-status').textContent = status;
+}
+
+async function fetchKombins(ids) {
+  try {
+    const item_ids = ids || Object.values(state.wardrobe).flat().map(it => it.id);
+    const res = await fetch(`${API}/kombins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item_ids })
+    });
+    const data = await res.json();
+    state.kombins = data.kombins;
+    document.getElementById('kombinCount').textContent = state.kombins.length;
+  } catch { state.kombins = []; }
+}
+
+// ── Wardrobe render ──────────────────────────────────────────────────
+const CATEGORY_LABELS = {
+  top: 'Üst Giyim', bottom: 'Alt Giyim', dress: 'Elbise & Tulum',
+  outerwear: 'Dış Giyim', shoes: 'Ayakkabı', accessory: 'Aksesuar'
+};
+
+function renderWardrobe() {
+  const cats = Object.keys(state.wardrobe);
+  const totalItems = Object.values(state.wardrobe).flat().length;
+  document.getElementById('wardrobeCount').textContent = totalItems;
+  
+  if (!cats.length) {
+    document.getElementById('wardrobeContent').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </div>
+        <div class="empty-title">Gardolap Boş</div>
+        <div class="empty-sub">Kıyafet fotoğraflarını yükleyip analiz edin. YOLO modelimiz her parçayı otomatik keser.</div>
+      </div>`;
+    return;
+  }
+
+  // Seçilen parça varsa "Seçilenleri Sil" butonunu göster
+  const selectedCount = state.selected.size;
+  const actionsHtml = selectedCount > 0 
+    ? `<div style="display:flex; justify-content:flex-end; margin-bottom: 16px;">
+         <button class="delete-btn" onclick="deleteSelected()">
+           <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+           Seçilenleri Sil (${selectedCount})
+         </button>
+       </div>` 
+    : '<div style="margin-bottom: 16px;"></div>';
+
+  document.getElementById('wardrobeContent').innerHTML = actionsHtml + cats.map(cat => `
+    <div class="category-section">
+      <div class="category-label">${CATEGORY_LABELS[cat] || cat}</div>
+      <div class="wardrobe-grid">
+        ${state.wardrobe[cat].map(it => wardrobeCard(it)).join('')}
+      </div>
+    </div>`).join('');
+}
+
+async function deleteSelected() {
+  if (!confirm(`${state.selected.size} adet parçayı silmek istediğinize emin misiniz?`)) return;
+
+  const idsToDelete = [...state.selected];
+
+  try {
+    await fetch(`${API}/wardrobe/bulk-delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item_ids: idsToDelete })
+    });
+  } catch (e) {
+    toast('error', 'Sunucudan silinemedi, sadece görünümden kaldırılıyor.');
+  }
+
+  for (const cat in state.wardrobe) {
+    state.wardrobe[cat] = state.wardrobe[cat].filter(it => !state.selected.has(it.id));
+    if (state.wardrobe[cat].length === 0) {
+      delete state.wardrobe[cat];
+    }
+  }
+
+  state.selected.clear();
+  renderWardrobe();
+
+  const remainingIds = Object.values(state.wardrobe).flat().map(it => it.id);
+  if (remainingIds.length > 0) {
+    await fetchKombins(remainingIds);
+  } else {
+    state.kombins = [];
+    document.getElementById('kombinCount').textContent = '0';
+  }
+  renderKombins();
+
+  toast('success', 'Seçili kıyafetler gardıroptan silindi.');
+}
+function wardrobeCard(it) {
+  const sel = state.selected.has(it.id) ? 'selected' : '';
+  return `<div class="wardrobe-card ${sel}" data-item-id="${it.id}" onclick="toggleSelect('${it.id}')">
+    <div class="card-img-wrap">
+      <img src="${API}/crops/${it.crop_file}" alt="${it.category}" loading="lazy">
+      <div class="card-mesh"></div>
+      <div class="card-badge">${it.category}</div>
+      <div class="card-select">
+        <svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>
+      </div>
+    </div>
+    <div class="card-info">
+      <div class="card-title">${it.label || it.category}</div>
+      <button class="card-detail-btn" data-item-id="${it.id}" onclick="event.stopPropagation();showModalById(this.dataset.itemId)" title="Büyüt">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+    </div>
+    <div class="card-attrs card-attrs-full">
+      ${(it.attributes||[]).map(a => `<span class="attr-chip">${a}</span>`).join('') || '<span style="font-size:10px;color:var(--text-muted);font-style:italic">özellik yok</span>'}
+    </div>
+  </div>`;
+}
+
+function toggleSelect(id) {
+  state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id);
+  renderWardrobe();
+  const n = state.selected.size;
+  document.getElementById('selCount').textContent = n;
+  document.getElementById('selBar').classList.toggle('show', n > 0);
+}
+
+function showModalById(id) {
+  let item = null;
+  for (const cat of Object.keys(state.wardrobe)) {
+    item = state.wardrobe[cat].find(it => it.id === id);
+    if (item) break;
+  }
+  if (!item) return;
+  document.getElementById('modalImg').src = `${API}/crops/${item.crop_file}`;
+  document.getElementById('modalCat').textContent = item.category;
+  document.getElementById('modalConf').textContent = item.confidence
+    ? `Güven skoru: %${Math.round(item.confidence * 100)}`
+    : '';
+  const attrs = item.attributes || [];
+  document.getElementById('modalAttrs').innerHTML =
+    attrs.map(a => `<span class="modal-attr">${a}</span>`).join('');
+  document.getElementById('itemModal').classList.add('active');
+}
+
+function hideModal() {
+  document.getElementById('itemModal').classList.remove('active');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('itemModal')) hideModal();
+}
+
+// ── Kombins render ───────────────────────────────────────────────────
+function renderKombins() {
+  document.getElementById('kombinControls').style.display = 'flex';
+  document.getElementById('kombinCount').textContent = state.kombins.length;
+  if (!state.kombins.length) return;
+  renderKombinGrid(state.kombins);
+}
+
+async function saveKombin(btn) {
+  const idx = parseInt(btn.dataset.idx, 10);
+  const kombin = state.kombins[idx];
+  if (!kombin) return;
+
+  if (btn.classList.contains('saved')) {
+    toast('success', 'Bu kombin zaten kaydedilmiş.');
+    return;
+  }
+
+  btn.disabled = true;
+  try {
+    const res = await fetch(`${API}/saved-kombins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(kombin)
+    });
+    if (!res.ok) throw new Error('Kayıt başarısız');
+    kombin._saved = true;
+    btn.classList.add('saved');
+    btn.querySelector('svg').setAttribute('fill', 'currentColor');
+    btn.title = 'Kaydedildi';
+    toast('success', 'Kombin kaydedildi.');
+    const savedBadge = document.getElementById('savedCount');
+    if (savedBadge) savedBadge.textContent = (parseInt(savedBadge.textContent, 10) || 0) + 1;
+  } catch (e) {
+    toast('error', 'Kombin kaydedilemedi: sunucu çalışmıyor olabilir.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderKombinGrid(list) {
+  document.getElementById('kombinContent').innerHTML = `
+    <div class="kombins-grid">${list.map((k, i) => kombinCard(k, i)).join('')}</div>`;
+}
+
+function kombinCard(k, idx) {
+  const pct = Math.round(k.score * 100);
+  const isSaved = k._saved === true;
+  return `<div class="kombin-card">
+    <div class="kombin-header">
+      <div class="kombin-score-wrap">
+        <div class="kombin-score-label">Uyum</div>
+        <div class="kombin-score">${pct}<span>%</span></div>
+      </div>
+    </div>
+    <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
+    <div class="kombin-pieces">
+      ${k.items.map(it => `
+        <div class="kombin-piece${['Bot','Cizme','Sandalet','Sneakers','Terlik','Topuklu-ayakkabi'].includes(it.category) ? ' shoe' : ''}">
+          <img src="${API}/crops/${it.crop_file}" alt="${it.category}" loading="lazy">
+          <div class="piece-role">${it.category}</div>
+        </div>`).join('')}
+    </div>
+    <div class="kombin-footer">
+      <div class="kombin-tags">
+        <span class="kombin-tag tag-style">${k.style||'Casual'}</span>
+        <span class="kombin-tag tag-season">${k.season||'4 Mevsim'}</span>
+      </div>
+      <button class="kombin-save${isSaved ? ' saved' : ''}" data-idx="${idx}" onclick="saveKombin(this)" title="${isSaved ? 'Kaydedildi' : 'Kaydet'}">
+        <svg viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+      </button>
+    </div>
+  </div>`;
+}
+
+// Filter chips
+document.querySelectorAll('.filter-chip').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const f = btn.dataset.filter;
+    const list = f === 'all' ? state.kombins : state.kombins.filter(k => (k.style||'').toLowerCase() === f);
+    renderKombinGrid(list);
+  };
+});
+
+document.getElementById('regenBtn').onclick = async () => {
+  const allIds = Object.values(state.wardrobe).flat().map(i => i.id);
+  if (!allIds.length) { toast('error','Önce gardolap oluştur.'); return; }
+  setStatus('processing','Kombinler yenileniyor');
+  await fetchKombins(allIds);
+  renderKombins();
+  setStatus('ready','Hazır');
+};
+
+// ── Tabs ─────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === name + '-tab'));
+  if (name === 'saved') loadSavedKombins();
+}
+
+async function loadSavedKombins() {
+  try {
+    const res  = await fetch(`${API}/saved-kombins`);
+    const data = await res.json();
+    renderSavedKombins(data.kombins || []);
+  } catch (e) {
+    console.log('Kaydedilen kombinler yüklenemedi:', e);
+  }
+}
+
+function renderSavedKombins(list) {
+  document.getElementById('savedCount').textContent = list.length;
+  const container = document.getElementById('savedContent');
+  if (!list.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+        </div>
+        <div class="empty-title">Kaydedilen Kombin Yok</div>
+        <div class="empty-sub">Beğendiğin kombinleri kaydet butonuyla işaretle, burada kalıcı olarak saklansın.</div>
+      </div>`;
+    return;
+  }
+  container.innerHTML = `<div class="kombins-grid">${list.map(k => savedKombinCard(k)).join('')}</div>`;
+}
+
+function savedKombinCard(k) {
+  const pct = Math.round((k.score || 0) * 100);
+  return `<div class="kombin-card">
+    <div class="kombin-header">
+      <div class="kombin-score-wrap">
+        <div class="kombin-score-label">Uyum</div>
+        <div class="kombin-score">${pct}<span>%</span></div>
+      </div>
+    </div>
+    <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
+    <div class="kombin-pieces">
+      ${k.items.map(it => `
+        <div class="kombin-piece${['Bot','Cizme','Sandalet','Sneakers','Terlik','Topuklu-ayakkabi'].includes(it.category) ? ' shoe' : ''}">
+          <img src="${API}/crops/${it.crop_file}" alt="${it.category}" loading="lazy">
+          <div class="piece-role">${it.category}</div>
+        </div>`).join('')}
+    </div>
+    <div class="kombin-footer">
+      <div class="kombin-tags">
+        <span class="kombin-tag tag-style">${k.style||'Casual'}</span>
+        <span class="kombin-tag tag-season">${k.season||'4 Mevsim'}</span>
+      </div>
+      <button class="kombin-save saved" onclick="deleteSavedKombin('${k.id}')" title="Kaydı sil">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>`;
+}
+
+async function deleteSavedKombin(id) {
+  if (!confirm('Bu kaydı silmek istediğine emin misin?')) return;
+  try {
+    await fetch(`${API}/saved-kombins/${id}`, { method: 'DELETE' });
+    toast('success', 'Kayıt silindi.');
+    loadSavedKombins();
+  } catch (e) {
+    toast('error', 'Silinemedi, sunucu çalışmıyor olabilir.');
+  }
+}
+
+document.getElementById('selKombinBtn').onclick = async () => {
+  if (!state.selected.size) return;
+  // Seçili parçalar + tüm gardolap ID'leri birleştir, tekrar etmesin
+  const allIds  = Object.values(state.wardrobe).flat().map(i => i.id);
+  const selIds  = [...state.selected];
+  setStatus('processing','Seçili parçalar için kombin öneriliyor');
+  // Backend'e "anchor" parçaları da gönder, kombin bunları içersin
+  const res = await fetch(`${API}/kombins`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ item_ids: allIds, anchor_ids: selIds })
+  });
+  const data = await res.json();
+  state.kombins = data.kombins;
+  document.getElementById('kombinCount').textContent = state.kombins.length;
+  renderKombins();
+  switchTab('kombins');
+  setStatus('ready','Hazır');
+};
+
+document.getElementById('selClearBtn').onclick = () => {
+  state.selected.clear();
+  document.getElementById('selBar').classList.remove('show');
+  renderWardrobe();
+};
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+
+// ── Loading ──────────────────────────────────────────────────────────
+function showLoading(steps) {
+  document.getElementById('loadingSteps').innerHTML = steps.map((s, i) => `
+    <div class="loading-step ${i===0?'active':''}" id="ls-${i}">
+      <div class="step-icon"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg></div>
+      ${s}
+    </div>`).join('');
+  document.getElementById('loadingOverlay').classList.add('active');
+}
+
+function setLoadingStep(idx) {
+  document.querySelectorAll('.loading-step').forEach((el, i) => {
+    el.className = 'loading-step' + (i < idx ? ' done' : i === idx ? ' active' : '');
+  });
+}
+
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+// ── Status ───────────────────────────────────────────────────────────
+function setStatus(type, text) {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot' + (type === 'processing' ? ' processing' : '');
+  document.getElementById('statusText').textContent = text;
+}
+
+// ── Toast ────────────────────────────────────────────────────────────
+function toast(type, msg) {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = type === 'success'
+    ? `<svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>${msg}`
+    : `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>${msg}`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ── Sayfa açılışında kayıtlı gardırobu yükle ───────────────────────────
+async function loadSavedWardrobe() {
+  if (window._wardrobeLoaded) return; // aynı oturumda iki kez yüklenmesin
+  window._wardrobeLoaded = true;
+
+  try {
+    // Önce kırık (crop dosyası eksik) kayıtları temizle
+    try {
+      await fetch(`${API}/wardrobe/cleanup`, { method: 'POST' });
+    } catch (e) {
+      console.log('Cleanup atlandı:', e);
+    }
+
+    const res  = await fetch(`${API}/wardrobe`);
+    const data = await res.json();
+    if (!data.items || !data.items.length) return;
+
+    // id bazlı tekilleştirme — aynı id iki kez eklenmesin
+    const existingIds = new Set(
+      Object.values(state.wardrobe).flat().map(it => it.id)
+    );
+    for (const it of data.items) {
+      if (existingIds.has(it.id)) continue;
+      existingIds.add(it.id);
+      if (!state.wardrobe[it.category]) state.wardrobe[it.category] = [];
+      state.wardrobe[it.category].push(it);
+    }
+    renderWardrobe();
+    toast('success', `${data.items.length} parça önceki oturumdan yüklendi.`);
+
+    // Kombinleri de otomatik üret
+    const ids = Object.values(state.wardrobe).flat().map(it => it.id);
+    await fetchKombins(ids);
+    renderKombins();
+  } catch (e) {
+    console.log('Kayıtlı gardırop yüklenemedi:', e);
+  }
+}
+
+loadSavedWardrobe();
+
+</script>
+</body>
+</html>

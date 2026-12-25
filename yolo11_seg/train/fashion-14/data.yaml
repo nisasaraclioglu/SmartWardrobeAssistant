@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 9
+names: ['bag', 'feet', 'full_body', 'glasses', 'headwear', 'lower_body', 'scarf', 'upper_body', 'watch']
+
+roboflow:
+  workspace: a-aiobm
+  project: fashion-3r211
+  version: 14
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/a-aiobm/fashion-3r211/dataset/14
