@@ -44,3 +44,9 @@ Eğitim görselleri ve ürün verileri depoda yer almaz.
 
 - **Segmentasyon:** [Roboflow fashion v14](https://universe.roboflow.com/a-aiobm/fashion-3r211/dataset/14), 3040 görsel, CC BY 4.0. `yolo11_seg/train/fashion-14/` altına indirilir.
 - **Kategori ve özellik:** 23 kategorilik ürün görselleri `convnext_resnet50/dataset_images/<Kategori>/` altında beklenir. Ürün bilgileri `convnext_resnet50/cat_attr_dataset.csv` dosyasından okunur. Mağazalardan toplanan bu veriler depoda paylaşılmaz; toplama ve temizleme kodları `data_collection/` klasöründedir.
+
+## Ekip
+
+- [nisasaraclioglu](https://github.com/nisasaraclioglu)
+- Aslı Yağmur Ozan
+- Sema Nur Çat
